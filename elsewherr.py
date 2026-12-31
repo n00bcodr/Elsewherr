@@ -305,7 +305,11 @@ class Elsewherr:
         for retry_attempt in range(MAX_RETRIES):
             try:
                 # Sonarr v4 supplies tmdbId directly; only fall back to the extra TMDB lookup if absent.
-                tmdb_id = item.get("tmdbId") or (None if media_type == "movie" else self.find_api.find_by_tvdb_id(str(item.get("tvdbId"))).get("tv_results", [{}])[0].get("id"))
+                tmdb_id = item.get("tmdbId")
+                if not tmdb_id and media_type != "movie":
+                    # tv_results can be present but empty, so default to [{}] only when falsy.
+                    tv_results = self.find_api.find_by_tvdb_id(str(item.get("tvdbId"))).get("tv_results") or [{}]
+                    tmdb_id = tv_results[0].get("id")
                 if not tmdb_id:
                     with self.changes_lock:
                         self.errors_log.append({'service': service_name, 'title': title, 'reason': 'TMDB ID not found.'})
